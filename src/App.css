@@ -1,0 +1,685 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f7f5;
+  color: #26352c;
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 245px;
+  background: #173629;
+  color: white;
+  padding: 25px 16px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 45px;
+}
+
+.brand span {
+  font-size: 27px;
+}
+
+.brand h2 {
+  font-size: 19px;
+}
+
+.menu-label {
+  color: #9cb5a5;
+  font-size: 11px;
+  letter-spacing: 2px;
+  margin-left: 12px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-link {
+  background: transparent;
+  color: #d4e3d9;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background: #285640;
+  color: white;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 15px 5px;
+  color: #9cb5a5;
+  font-size: 12px;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  padding: 35px;
+  max-width: 1200px;
+}
+
+.main-content h1 {
+  margin-top: 0;
+  color: #173629;
+}
+
+.subtitle {
+  color: #7b887e;
+  margin-bottom: 30px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.stat-card,
+.panel,
+.goal-card {
+  background: white;
+  padding: 22px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 10px #00000008;
+}
+
+.stat-card h2 {
+  color: #16834a;
+  margin: 0 0 8px;
+}
+
+.stat-card p {
+  margin: 0;
+  color: #77827a;
+  font-size: 14px;
+}
+
+.panel h2 {
+  margin-top: 0;
+  font-size: 18px;
+  color: #173629;
+}
+
+.green-text {
+  color: #16834a;
+}
+
+.add-form {
+  display: flex;
+  gap: 10px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+button {
+  border: none;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.add-form button,
+.goal-actions button {
+  background: #16834a;
+  color: white;
+  padding: 11px 15px;
+}
+
+.goal-card h3 {
+  margin: 0 0 16px;
+}
+
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.progress-info strong {
+  color: #16834a;
+}
+
+.progress-bar {
+  height: 10px;
+  background: #e7eee9;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 15px;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #16834a;
+  transition: width 0.3s;
+}
+
+.goal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.goal-actions button {
+  min-width: 72px;
+}
+
+.goal-actions .delete-btn {
+  background: #dc5555;
+}
+
+.empty {
+  color: #77827a;
+}
+
+@media (max-width: 650px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    padding: 12px;
+  }
+
+  .brand {
+    margin-bottom: 12px;
+  }
+
+  .menu-label,
+  .sidebar-footer {
+    display: none;
+  }
+
+  .sidebar nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .nav-link {
+    flex: 1;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 11px 8px;
+    font-size: 12px;
+  }
+
+  .main-content {
+    padding: 22px 15px;
+  }
+
+  .stats {
+    gap: 8px;
+  }
+
+  .stat-card {
+    padding: 14px 9px;
+  }
+
+  .stat-card p {
+    font-size: 11px;
+  }
+
+  .add-form {
+    flex-direction: column;
+  }
+}
+
+
+.add-form {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.add-form input {
+  flex: 1 1 250px;
+  min-width: 200px;
+  background: #ffffff;
+  color: #26352c;
+  border: 1px solid #d5ded7;
+}
+
+.add-form input::placeholder {
+  color: #89938c;
+}
+
+.add-form select {
+  flex: 0 0 190px;
+  width: 190px;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid #d5ded7;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #26352c;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.add-form select option {
+  background: #ffffff;
+  color: #26352c;
+  padding: 10px;
+}
+
+.add-form button {
+  min-height: 48px;
+}
+
+@media (max-width: 650px) {
+  .add-form {
+    flex-direction: column;
+  }
+
+  .add-form input,
+  .add-form select,
+  .add-form button {
+    width: 100%;
+    min-width: 0;
+    flex: auto;
+  }
+}
+
+
+.priority {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.priority.High {
+  background: #ffe5e5;
+  color: #c62828;
+}
+
+.priority.Medium {
+  background: #fff2d6;
+  color: #996500;
+}
+
+.priority.Low {
+  background: #e3f4e8;
+  color: #16834a;
+}
+
+@media (max-width: 650px) {
+  .add-form select {
+    width: 100%;
+  }
+}
+
+.goal-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.goal-details > span {
+  max-width: 100%;
+  line-height: 1.4;
+}
+
+.category {
+  background: #e5f0ff;
+  color: #245b9c;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.deadline {
+  background: #f0eafa;
+  color: #7041a0;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.add-form input[type="date"] {
+  flex: 0 1 180px;
+  min-width: 150px;
+}
+
+.task-list { margin-top: 24px; }
+
+.task-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: #fff;
+  padding: 17px 20px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 10px #00000008;
+}
+
+.task-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 220px;
+  color: #26352c;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.task-check input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  accent-color: #16834a;
+}
+
+.task-card.completed .task-check span { color: #7b887e; text-decoration: line-through; }
+
+.task-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  flex: 1 1 160px;
+}
+
+.task-delete { color: #fff; background: #dc5555; padding: 10px 14px; }
+.task-empty { background: #fff; padding: 22px; border-radius: 12px; }
+
+@media (max-width: 650px) {
+  .task-card { align-items: stretch; gap: 12px; }
+  .task-meta { flex-basis: 100%; padding-left: 32px; }
+  .task-delete { align-self: flex-start; margin-left: 32px; }
+}
+
+@media (max-width: 650px) {
+  .add-form input[type="date"] {
+    width: 100%;
+    flex: auto;
+  }
+}
+
+.dashboard-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 14px;
+}
+
+.dashboard-stats .stat-card {
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+}
+
+.dashboard-stats .stat-card p {
+  color: #6f7d73;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.dashboard-stats .stat-card h2 {
+  font-size: 30px;
+  margin: 0 0 8px;
+}
+
+.dashboard-stats .stat-card > span {
+  color: #89938c;
+  display: block;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.dashboard-stats .progress-stat .progress-bar {
+  margin: 12px 0 2px;
+}
+
+.deadlines-panel {
+  padding: 22px;
+}
+
+.section-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.section-heading h2 {
+  margin-bottom: 5px;
+}
+
+.section-heading p {
+  color: #7b887e;
+  font-size: 13px;
+}
+
+.deadline-count {
+  align-items: center;
+  background: #e3f4e8;
+  border-radius: 999px;
+  color: #16834a;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 700;
+  height: 32px;
+  justify-content: center;
+  min-width: 32px;
+  padding: 0 9px;
+}
+
+.deadline-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.deadline-list li {
+  align-items: center;
+  border-top: 1px solid #edf0ed;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 14px 0;
+}
+
+.deadline-item-name {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.deadline-item-name strong {
+  overflow-wrap: anywhere;
+}
+
+.deadline-type {
+  border-radius: 999px;
+  flex: 0 0 auto;
+  font-size: 11px;
+  padding: 5px 9px;
+}
+
+.deadline-type.goal {
+  background: #e5f0ff;
+  color: #245b9c;
+}
+
+.deadline-type.task {
+  background: #e3f4e8;
+  color: #16834a;
+}
+
+.deadline-list time {
+  color: #7041a0;
+  flex: 0 0 auto;
+  font-size: 13px;
+}
+
+.deadline-empty {
+  line-height: 1.5;
+  margin: 8px 0 0;
+}
+
+@media (max-width: 650px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-stats .stat-card {
+    padding: 16px 13px;
+  }
+
+  .dashboard-stats .stat-card h2 {
+    font-size: 26px;
+  }
+
+  .dashboard-stats .progress-stat {
+    grid-column: 1 / -1;
+  }
+
+  .deadlines-panel {
+    padding: 18px 15px;
+  }
+
+  .deadline-list li {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .deadline-list time {
+    padding-left: 52px;
+  }
+}
+
+.notification-settings > p {
+  color: #6f7d73;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+
+.notification-settings .notification-note {
+  color: #89938c;
+  font-size: 13px;
+}
+
+.notification-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.notification-status {
+  background: #f1f3f1;
+  border-radius: 999px;
+  color: #66736a;
+  font-size: 13px;
+  padding: 8px 12px;
+}
+
+.notification-status.enabled {
+  background: #e3f4e8;
+  color: #16834a;
+}
+
+.reminder-button {
+  background: #16834a;
+  color: white;
+  font-size: 14px;
+  padding: 11px 15px;
+}
+
+.reminder-button.secondary {
+  background: #e8ece9;
+  color: #26352c;
+}
+
+.reminder-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.reminder-feedback {
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+@media (max-width: 650px) {
+  .notification-controls {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.install-settings > p {
+  color: #6f7d73;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+
+.install-button {
+  background: #16834a;
+  color: white;
+  font-size: 14px;
+  margin: 10px 0 4px;
+  padding: 12px 16px;
+}
+
+.install-status {
+  color: #16834a !important;
+  font-weight: 600;
+}
+
+.install-note {
+  color: #89938c !important;
+  font-size: 13px;
+}
+
+.brand-icon {
+  border-radius: 10px;
+  flex: 0 0 auto;
+  height: 38px;
+  object-fit: cover;
+  width: 38px;
+}
