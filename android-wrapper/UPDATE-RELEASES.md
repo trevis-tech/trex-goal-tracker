@@ -8,7 +8,7 @@ This app uses the public repository at `https://github.com/trevis-tech/trex-goal
 {
   "versionCode": 2,
   "versionName": "1.1.0",
-  "downloadUrl": "https://github.com/trevis-tech/trex-goal-tracker/releases/download/v1.1.0/Trex-Goal-Tracker.apk",
+  "downloadUrl": "https://github.com/trevis-tech/trex-goal-tracker/releases/download/v1.1.0/Trex-Goal-Tracker-v1.1.0.apk",
   "releaseNotes": "Release notes"
 }
 ```
