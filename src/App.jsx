@@ -511,7 +511,7 @@ function addGoal(e) {
             </div>
             <div className="panel">
               <h2>Trex Goal Tracker</h2>
-              <p>Version 1.0</p>
+              <p>Version 1.1.0</p>
               <p>Your goals are currently saved in this browser.</p>
             </div>
           </>
