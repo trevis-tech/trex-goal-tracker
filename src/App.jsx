@@ -4,6 +4,10 @@ import './App.css'
 
 function App() {
   const [activePage, setActivePage] = useState('Dashboard')
+  const [appearanceMode, setAppearanceMode] = useState(() => {
+    const saved = localStorage.getItem('appearance-mode')
+    return ['light', 'dark', 'system'].includes(saved) ? saved : 'system'
+  })
 
   const [goals, setGoals] = useState(() => {
     return JSON.parse(localStorage.getItem('my-goals') || '[]')
@@ -31,6 +35,19 @@ const [goalDeadline, setGoalDeadline] = useState('')
   const [appInstalled, setAppInstalled] = useState(() =>
     window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
   )
+
+  useEffect(() => {
+    const root = document.documentElement
+    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
+    function applyAppearance() {
+      root.dataset.appearance = appearanceMode
+      root.classList.toggle('app-dark-theme', appearanceMode === 'dark' || (appearanceMode === 'system' && systemTheme.matches))
+      localStorage.setItem('appearance-mode', appearanceMode)
+    }
+    applyAppearance()
+    systemTheme.addEventListener('change', applyAppearance)
+    return () => systemTheme.removeEventListener('change', applyAppearance)
+  }, [appearanceMode])
 
   useEffect(() => {
     function captureInstallPrompt(event) {
@@ -467,6 +484,24 @@ function addGoal(e) {
           <>
             <h1>Settings</h1>
             <p className="subtitle">Manage your application.</p>
+            <div className="panel appearance-settings">
+              <h2>Appearance</h2>
+              <p>Choose how Trex Goal Tracker looks on this device.</p>
+              <div className="appearance-options" role="radiogroup" aria-label="Appearance">
+                <label className={`appearance-option${appearanceMode === 'light' ? ' selected' : ''}`}>
+                  <input type="radio" name="appearance" value="light" checked={appearanceMode === 'light'} onChange={() => setAppearanceMode('light')} />
+                  <span><strong>Light</strong><small>Always use the light theme.</small></span>
+                </label>
+                <label className={`appearance-option${appearanceMode === 'dark' ? ' selected' : ''}`}>
+                  <input type="radio" name="appearance" value="dark" checked={appearanceMode === 'dark'} onChange={() => setAppearanceMode('dark')} />
+                  <span><strong>Dark</strong><small>Always use the dark theme.</small></span>
+                </label>
+                <label className={`appearance-option${appearanceMode === 'system' ? ' selected' : ''}`}>
+                  <input type="radio" name="appearance" value="system" checked={appearanceMode === 'system'} onChange={() => setAppearanceMode('system')} />
+                  <span><strong>Use phone setting</strong><small>Follow your device’s light or dark mode.</small></span>
+                </label>
+              </div>
+            </div>
             <div className="panel notification-settings">
               <h2>Task and Goal Reminders</h2>
               <p>Get a browser notification when unfinished tasks or goals are due or overdue.</p>
@@ -511,7 +546,7 @@ function addGoal(e) {
             </div>
             <div className="panel">
               <h2>Trex Goal Tracker</h2>
-              <p>Version 1.1.0</p>
+              <p>Version 1.2.0</p>
               <p>Your goals are currently saved in this browser.</p>
             </div>
           </>

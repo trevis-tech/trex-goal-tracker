@@ -3,11 +3,79 @@
   box-sizing: border-box;
 }
 
+:root {
+  color-scheme: light;
+  --app-bg: #f5f7f5;
+  --app-text: #26352c;
+  --app-muted: #718076;
+  --app-surface: #ffffff;
+  --app-border: #d5ded7;
+  --app-sidebar: #173629;
+  --app-sidebar-active: #285640;
+  --app-field: #ffffff;
+  --app-soft: #f1f3f1;
+  --app-blue-bg: #e5f0ff;
+  --app-blue-text: #245b9c;
+  --app-purple-bg: #f0eafa;
+  --app-purple-text: #7041a0;
+  --app-green-bg: #e3f4e8;
+  --app-red-bg: #ffe5e5;
+  --app-red-text: #c62828;
+  --app-amber-bg: #fff2d6;
+  --app-amber-text: #996500;
+}
+
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+  --app-bg: #101713;
+  --app-text: #e5eee8;
+  --app-muted: #a0b0a6;
+  --app-surface: #1a241e;
+  --app-border: #34443a;
+  --app-sidebar: #0d1711;
+  --app-sidebar-active: #214b34;
+  --app-field: #151e19;
+  --app-soft: #26332b;
+  --app-blue-bg: #1c3044;
+  --app-blue-text: #a5ceff;
+  --app-purple-bg: #302342;
+  --app-purple-text: #d5b4ff;
+  --app-green-bg: #1b3826;
+  --app-red-bg: #432424;
+  --app-red-text: #ffaaaa;
+  --app-amber-bg: #41351f;
+  --app-amber-text: #ffd37c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-appearance="system"] {
+    color-scheme: dark;
+    --app-bg: #101713;
+    --app-text: #e5eee8;
+    --app-muted: #a0b0a6;
+    --app-surface: #1a241e;
+    --app-border: #34443a;
+    --app-sidebar: #0d1711;
+    --app-sidebar-active: #214b34;
+    --app-field: #151e19;
+    --app-soft: #26332b;
+    --app-blue-bg: #1c3044;
+    --app-blue-text: #a5ceff;
+    --app-purple-bg: #302342;
+    --app-purple-text: #d5b4ff;
+    --app-green-bg: #1b3826;
+    --app-red-bg: #432424;
+    --app-red-text: #ffaaaa;
+    --app-amber-bg: #41351f;
+    --app-amber-text: #ffd37c;
+  }
+}
+
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  background: #f5f7f5;
-  color: #26352c;
+  background: var(--app-bg);
+  color: var(--app-text);
 }
 
 .app-shell {
@@ -17,7 +85,7 @@ body {
 
 .sidebar {
   width: 245px;
-  background: #173629;
+  background: var(--app-sidebar);
   color: white;
   padding: 25px 16px;
   display: flex;
@@ -67,7 +135,7 @@ body {
 
 .nav-link:hover,
 .nav-link.active {
-  background: #285640;
+  background: var(--app-sidebar-active);
   color: white;
 }
 
@@ -87,7 +155,7 @@ body {
 
 .main-content h1 {
   margin-top: 0;
-  color: #173629;
+  color: var(--app-text);
 }
 
 .subtitle {
@@ -105,7 +173,7 @@ body {
 .stat-card,
 .panel,
 .goal-card {
-  background: white;
+  background: var(--app-surface);
   padding: 22px;
   border-radius: 12px;
   margin-bottom: 18px;
@@ -142,7 +210,7 @@ input {
   flex: 1;
   min-width: 0;
   padding: 13px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
   font-size: 15px;
 }
@@ -270,9 +338,9 @@ button {
 .add-form input {
   flex: 1 1 250px;
   min-width: 200px;
-  background: #ffffff;
-  color: #26352c;
-  border: 1px solid #d5ded7;
+  background: var(--app-field);
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
 }
 
 .add-form input::placeholder {
@@ -284,17 +352,17 @@ button {
   width: 190px;
   min-height: 48px;
   padding: 12px;
-  border: 1px solid #d5ded7;
+  border: 1px solid var(--app-border);
   border-radius: 8px;
-  background-color: #ffffff;
-  color: #26352c;
+  background-color: var(--app-field);
+  color: var(--app-text);
   font-size: 14px;
   cursor: pointer;
 }
 
 .add-form select option {
-  background: #ffffff;
-  color: #26352c;
+  background: var(--app-field);
+  color: var(--app-text);
   padding: 10px;
 }
 
@@ -386,7 +454,7 @@ button {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  background: #fff;
+  background: var(--app-surface);
   padding: 17px 20px;
   border-radius: 12px;
   margin-bottom: 12px;
@@ -398,7 +466,7 @@ button {
   align-items: center;
   gap: 12px;
   flex: 1 1 220px;
-  color: #26352c;
+  color: var(--app-text);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -421,7 +489,7 @@ button {
 }
 
 .task-delete { color: #fff; background: #dc5555; padding: 10px 14px; }
-.task-empty { background: #fff; padding: 22px; border-radius: 12px; }
+.task-empty { background: var(--app-surface); padding: 22px; border-radius: 12px; }
 
 @media (max-width: 650px) {
   .task-card { align-items: stretch; gap: 12px; }
@@ -682,4 +750,144 @@ button {
   height: 38px;
   object-fit: cover;
   width: 38px;
+}
+
+.appearance-settings > p {
+  color: var(--app-muted);
+  line-height: 1.5;
+  margin: 8px 0 16px;
+}
+
+.appearance-options {
+  display: grid;
+  gap: 10px;
+}
+
+.appearance-option {
+  align-items: center;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  gap: 12px;
+  padding: 13px 15px;
+}
+
+.appearance-option.selected {
+  border-color: #16834a;
+  box-shadow: 0 0 0 1px #16834a;
+}
+
+.appearance-option input {
+  accent-color: #16834a;
+  flex: 0 0 auto;
+  height: 18px;
+  margin: 0;
+  min-width: 18px;
+  padding: 0;
+  width: 18px;
+}
+
+.appearance-option span {
+  display: grid;
+  gap: 3px;
+}
+
+.appearance-option small {
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.app-dark-theme .main-content h1,
+.app-dark-theme .panel h2,
+.app-dark-theme .task-check,
+.app-dark-theme .goal-card h3,
+.app-dark-theme .deadline-item-name strong {
+  color: var(--app-text);
+}
+
+.app-dark-theme .subtitle,
+.app-dark-theme .stat-card p,
+.app-dark-theme .stat-card > span,
+.app-dark-theme .empty,
+.app-dark-theme .notification-settings > p,
+.app-dark-theme .notification-settings .notification-note,
+.app-dark-theme .install-settings > p,
+.app-dark-theme .install-note,
+.app-dark-theme .section-heading p,
+.app-dark-theme .task-card.completed .task-check span {
+  color: var(--app-muted) !important;
+}
+
+.app-dark-theme .priority.High {
+  background: var(--app-red-bg);
+  color: var(--app-red-text);
+}
+
+.app-dark-theme .priority.Medium {
+  background: var(--app-amber-bg);
+  color: var(--app-amber-text);
+}
+
+.app-dark-theme .priority.Low,
+.app-dark-theme .deadline-count,
+.app-dark-theme .notification-status.enabled,
+.app-dark-theme .deadline-type.task {
+  background: var(--app-green-bg);
+  color: #83e2a4;
+}
+
+.app-dark-theme .category,
+.app-dark-theme .deadline-type.goal {
+  background: var(--app-blue-bg);
+  color: var(--app-blue-text);
+}
+
+.app-dark-theme .deadline,
+.app-dark-theme .deadline-list time {
+  background: var(--app-purple-bg);
+  color: var(--app-purple-text);
+}
+
+.app-dark-theme .deadline-list li {
+  border-color: var(--app-border);
+}
+
+.app-dark-theme .progress-bar {
+  background: #304238;
+}
+
+.app-dark-theme .notification-status,
+.app-dark-theme .reminder-button.secondary {
+  background: var(--app-soft);
+  color: var(--app-text);
+}
+
+.app-dark-theme .appearance-option {
+  color: var(--app-text);
+}
+
+.app-dark-theme input,
+.app-dark-theme select,
+.app-dark-theme .add-form select option {
+  background-color: var(--app-field);
+  border-color: var(--app-border);
+  color: var(--app-text);
+  color-scheme: dark;
+}
+
+.app-dark-theme input::placeholder {
+  color: var(--app-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body,
+  .stat-card,
+  .panel,
+  .goal-card,
+  .task-card,
+  input,
+  select {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
 }

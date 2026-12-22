@@ -6,10 +6,10 @@ This app uses the public repository at `https://github.com/trevis-tech/trex-goal
 
 ```json
 {
-  "versionCode": 2,
-  "versionName": "1.1.0",
-  "downloadUrl": "https://github.com/trevis-tech/trex-goal-tracker/releases/download/v1.1.0/Trex-Goal-Tracker-v1.1.0.apk",
-  "releaseNotes": "Release notes"
+  "versionCode": 3,
+  "versionName": "1.2.0",
+  "downloadUrl": "https://github.com/trevis-tech/trex-goal-tracker/releases/download/v1.2.0/Trex-Goal-Tracker-v1.2.0.apk",
+  "releaseNotes": "Adds Light, Dark, and Use phone setting appearance options."
 }
 ```
 

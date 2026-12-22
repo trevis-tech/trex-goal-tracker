@@ -30,7 +30,7 @@ try {
     & (Join-Path $buildTools 'aapt2.exe') compile --dir (Join-Path $PSScriptRoot 'res') -o $resCompiled
     if ($LASTEXITCODE -ne 0) { throw 'Android resource compilation failed.' }
     $unsigned = Join-Path $tempRoot 'trex-unsigned.apk'
-    & (Join-Path $buildTools 'aapt2.exe') link -o $unsigned -I $androidJar --manifest (Join-Path $PSScriptRoot 'AndroidManifest.xml') --java $generated --min-sdk-version 23 --target-sdk-version 35 --version-code 2 --version-name 1.1.0 -R $resCompiled --auto-add-overlay
+    & (Join-Path $buildTools 'aapt2.exe') link -o $unsigned -I $androidJar --manifest (Join-Path $PSScriptRoot 'AndroidManifest.xml') --java $generated --min-sdk-version 23 --target-sdk-version 35 --version-code 3 --version-name 1.2.0 -R $resCompiled --auto-add-overlay
     if ($LASTEXITCODE -ne 0) { throw 'Android manifest and resource packaging failed.' }
 
     $classFiles = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.java' -Recurse | ForEach-Object FullName)

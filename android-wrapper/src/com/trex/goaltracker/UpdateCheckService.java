@@ -115,7 +115,7 @@ public final class UpdateCheckService extends JobService {
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(8000);
             connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("User-Agent", "TrexGoalTracker-Android/1.1.0");
+            connection.setRequestProperty("User-Agent", "TrexGoalTracker-Android/1.2.0");
             if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return;
             try (InputStream input = connection.getInputStream()) {
                 ByteArrayOutputStream output = new ByteArrayOutputStream();
