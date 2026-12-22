@@ -1,22 +1,15 @@
-# Trex Goal Tracker update releases
+# Trex Goal Tracker Android updates
 
-The Android app checks for a newer version about every six hours while Android has network access. Android may defer checks to save battery. Set the HTTPS feed URL in Settings → App Updates, or preconfigure it at build time. Leaving the field blank disables update checks.
+The Android app checks the public `latest.json` feed about every six hours and when the app opens. Android may defer background checks to save battery. The feed address is built into the app and is not editable in Settings.
 
-This app uses the public repository at `https://github.com/trevis-tech/trex-goal-tracker`. Put the current update metadata in `latest.json` on the default branch and attach each APK to a GitHub Release. Example:
+When a newer `versionCode` appears, Trex downloads the release APK in the background and shows an update notice. Settings shows an **Update** button after the download completes. Tapping it opens Android’s installer; the user must confirm installation there. Android does not let an ordinary app silently replace itself. The first install may also ask the user to allow installs from Trex Goal Tracker.
 
-```json
-{
-  "versionCode": 3,
-  "versionName": "1.2.0",
-  "downloadUrl": "https://github.com/trevis-tech/trex-goal-tracker/releases/download/v1.2.0/Trex-Goal-Tracker-v1.2.0.apk",
-  "releaseNotes": "Adds Light, Dark, and Use phone setting appearance options."
-}
-```
+For each release, attach `Trex-Goal-Tracker-vX.Y.Z.apk` to a GitHub Release, then update `latest.json` with that asset’s URL and a higher `versionCode`. The current feed is `https://raw.githubusercontent.com/trevis-tech/trex-goal-tracker/main/latest.json`.
 
-The feed URL is `https://raw.githubusercontent.com/trevis-tech/trex-goal-tracker/main/latest.json`. Increase `versionCode` for each release. The app posts one notification per higher version; tapping it opens the APK download in Android, where the user confirms installation. Android 13 and newer require notification permission. The download host must match the feed host, or the feed must use `raw.githubusercontent.com` and the download URL must be a GitHub release asset.
+## Task and goal reminders
 
-Build with `android-wrapper/build-offline.ps1 -UpdateFeedUrl 'https://raw.githubusercontent.com/trevis-tech/trex-goal-tracker/main/latest.json'`. The update URL can also be set later in the Android app’s Settings screen.
+When reminders are enabled in Settings, the app schedules a local Android reminder for 9:00 a.m. on days with unfinished items due or overdue. Android can delay alarms due to battery controls. On Android 13 and newer, notification permission must be allowed. Force-stopping the app in Android settings stops background work until the app is opened again.
 
-## Signing key
+## Build and signing key
 
-The installed first APK was signed with a temporary key that no longer exists. Android cannot update that installation with a different signing key. Replace the old app by uninstalling it before installing this version; uninstalling deletes its local goals and tasks. The build script keeps one password-protected key at `android-wrapper/trex-goal-tracker-release.keystore` and reuses it for future releases. Keep the key backed up and private; never publish it with an APK. Losing it means Android cannot install future releases over this version.
+Run `npm.cmd run build`, then `android-wrapper/build-offline.ps1`. The APK is written to `Trex-Goal-Tracker.apk`. Every release must use the same password-protected `android-wrapper/trex-goal-tracker-release.keystore` and a higher version code. Back up the key and its password separately; never publish either.

@@ -891,3 +891,393 @@ button {
     transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
   }
 }
+
+.eyebrow {
+  color: var(--app-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+}
+
+.dashboard-focus-row,
+.dashboard-deadline-layout {
+  display: grid;
+  gap: 16px;
+}
+
+.dashboard-focus-row {
+  grid-template-columns: minmax(0, 1.2fr) minmax(245px, 0.8fr);
+  margin: 24px 0 18px;
+}
+
+.focus-panel {
+  background: #173629;
+  color: #eef5f0;
+  margin: 0;
+}
+
+.focus-panel h2 {
+  color: #eef5f0;
+  font-size: 20px;
+  margin: 18px 0 7px;
+  overflow-wrap: anywhere;
+}
+
+.focus-panel > p:not(.focus-label) {
+  color: #b8cbbd;
+  font-size: 13px;
+}
+
+.focus-label {
+  color: #8fdaa8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.focus-panel .reminder-button {
+  margin-top: 18px;
+}
+
+.week-progress-panel {
+  margin: 0;
+}
+
+.week-progress-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.week-progress-heading h2 {
+  color: var(--app-text);
+  margin: 0;
+}
+
+.week-progress-heading strong {
+  color: #16834a;
+  font-size: 19px;
+}
+
+.week-progress-panel .progress-bar {
+  margin: 18px 0 12px;
+}
+
+.week-progress-panel > p {
+  color: var(--app-text);
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.week-progress-panel > span {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.dashboard-deadline-layout {
+  align-items: start;
+  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+}
+
+.dashboard-deadline-layout > .panel {
+  margin: 0;
+  min-width: 0;
+}
+
+.calendar-heading,
+.calendar-month-controls,
+.selected-date-heading {
+  align-items: center;
+  display: flex;
+}
+
+.calendar-heading {
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.calendar-heading h2 {
+  color: var(--app-text);
+  margin: 0 0 4px;
+}
+
+.calendar-heading p {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.calendar-month-controls {
+  background: var(--app-soft);
+  border-radius: 9px;
+  gap: 5px;
+  padding: 3px;
+}
+
+.calendar-month-controls button {
+  background: transparent;
+  color: var(--app-text);
+  font-size: 20px;
+  height: 30px;
+  line-height: 1;
+  width: 30px;
+}
+
+.calendar-month-controls button:hover {
+  background: var(--app-border);
+}
+
+.calendar-month-controls strong {
+  color: var(--app-text);
+  font-size: 11px;
+  min-width: 92px;
+  text-align: center;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.calendar-weekdays {
+  color: var(--app-muted);
+  font-size: 10px;
+  font-weight: 700;
+  margin-bottom: 5px;
+  text-align: center;
+}
+
+.calendar-day {
+  align-items: center;
+  aspect-ratio: 1;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--app-text);
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  gap: 3px;
+  justify-content: center;
+  margin: 1px auto;
+  max-height: 43px;
+  max-width: 43px;
+  min-height: 34px;
+  min-width: 34px;
+  padding: 2px;
+  position: relative;
+  width: 100%;
+}
+
+.calendar-day:not(.empty-day):hover {
+  background: var(--app-soft);
+}
+
+.calendar-day.today {
+  border-color: #16834a;
+}
+
+.calendar-day.selected {
+  background: #16834a;
+  color: white;
+}
+
+.calendar-day.empty-day {
+  pointer-events: none;
+}
+
+.calendar-day-dots {
+  align-items: center;
+  display: flex;
+  gap: 3px;
+  height: 4px;
+}
+
+.calendar-day-dots i {
+  background: #2eaa64;
+  border-radius: 50%;
+  height: 4px;
+  width: 4px;
+}
+
+.calendar-day-dots i.goal {
+  background: #a17acb;
+}
+
+.calendar-day.selected .calendar-day-dots i {
+  background: #e9fff0;
+}
+
+.selected-date-deadlines {
+  border-top: 1px solid var(--app-border);
+  margin-top: 13px;
+  padding-top: 12px;
+}
+
+.selected-date-heading {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.selected-date-heading strong {
+  color: var(--app-text);
+  font-size: 12px;
+}
+
+.selected-date-heading > span {
+  color: var(--app-muted);
+  font-size: 11px;
+}
+
+.selected-deadline-item {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  min-height: 31px;
+}
+
+.selected-deadline-item > strong {
+  color: var(--app-text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.selected-date-deadlines > .empty {
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.dashboard-summary {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  color: var(--app-text);
+  margin-top: 16px;
+  padding: 16px 20px;
+}
+
+.dashboard-summary summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dashboard-summary-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: 16px;
+}
+
+.dashboard-summary-grid > div {
+  background: var(--app-bg);
+  border-radius: 9px;
+  display: grid;
+  gap: 5px;
+  padding: 11px;
+}
+
+.dashboard-summary-grid span {
+  color: var(--app-muted);
+  font-size: 10px;
+}
+
+.dashboard-summary-grid strong {
+  color: var(--app-text);
+  font-size: 17px;
+}
+
+.update-notice-backdrop {
+  align-items: center;
+  background: #030806a8;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 20px;
+  position: fixed;
+  z-index: 100;
+}
+
+.update-notice {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 18px;
+  box-shadow: 0 20px 70px #0006;
+  color: var(--app-text);
+  max-width: 420px;
+  padding: 25px;
+  width: 100%;
+}
+
+.update-notice-icon {
+  align-items: center;
+  background: var(--app-green-bg);
+  border-radius: 12px;
+  color: #16834a;
+  display: flex;
+  font-size: 23px;
+  height: 42px;
+  justify-content: center;
+  margin-bottom: 15px;
+  width: 42px;
+}
+
+.update-notice h2 {
+  color: var(--app-text);
+  margin-bottom: 8px;
+}
+
+.update-notice p {
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.update-notice .update-notice-notes {
+  background: var(--app-bg);
+  border-radius: 8px;
+  margin-top: 12px;
+  padding: 10px;
+}
+
+.update-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+@media (max-width: 760px) {
+  .dashboard-focus-row,
+  .dashboard-deadline-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .calendar-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .calendar-month-controls {
+    align-self: flex-end;
+  }
+
+  .calendar-day {
+    font-size: 11px;
+    min-height: 31px;
+    min-width: 31px;
+  }
+
+  .dashboard-summary-grid {
+    gap: 7px;
+  }
+}

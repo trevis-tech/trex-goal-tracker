@@ -1,5 +1,4 @@
 param(
-    [string]$UpdateFeedUrl = '',
     [string]$OutputPath = (Join-Path (Split-Path -Parent $PSScriptRoot) 'Trex-Goal-Tracker.apk'),
     [string]$SigningKeyPath = (Join-Path $PSScriptRoot 'trex-goal-tracker-release.keystore'),
     [string]$SigningKeyPassword
@@ -24,13 +23,11 @@ try {
     $dex = Join-Path $tempRoot 'dex'
     $null = New-Item -ItemType Directory -Force -Path $webRoot, $generated, $classes, $dex
     Copy-Item -Path (Join-Path $projectRoot 'dist\*') -Destination $webRoot -Recurse -Force
-    if ($UpdateFeedUrl -and -not $UpdateFeedUrl.StartsWith('https://', [System.StringComparison]::OrdinalIgnoreCase)) { throw 'Update feed URL must use HTTPS.' }
-    Set-Content -LiteralPath (Join-Path $assetsRoot 'update-feed-url.txt') -Value $UpdateFeedUrl -NoNewline
 
     & (Join-Path $buildTools 'aapt2.exe') compile --dir (Join-Path $PSScriptRoot 'res') -o $resCompiled
     if ($LASTEXITCODE -ne 0) { throw 'Android resource compilation failed.' }
     $unsigned = Join-Path $tempRoot 'trex-unsigned.apk'
-    & (Join-Path $buildTools 'aapt2.exe') link -o $unsigned -I $androidJar --manifest (Join-Path $PSScriptRoot 'AndroidManifest.xml') --java $generated --min-sdk-version 23 --target-sdk-version 35 --version-code 3 --version-name 1.2.0 -R $resCompiled --auto-add-overlay
+    & (Join-Path $buildTools 'aapt2.exe') link -o $unsigned -I $androidJar --manifest (Join-Path $PSScriptRoot 'AndroidManifest.xml') --java $generated --min-sdk-version 23 --target-sdk-version 35 --version-code 4 --version-name 1.3.0 -R $resCompiled --auto-add-overlay
     if ($LASTEXITCODE -ne 0) { throw 'Android manifest and resource packaging failed.' }
 
     $classFiles = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.java' -Recurse | ForEach-Object FullName)

@@ -2,6 +2,19 @@
 import { useState, useEffect } from 'react'
 import './App.css'
 
+function dateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function readNativeUpdateStatus() {
+  if (!window.TrexNative) return { available: false }
+  try {
+    return JSON.parse(window.TrexNative.getUpdateStatus())
+  } catch {
+    return { available: false }
+  }
+}
+
 function App() {
   const [activePage, setActivePage] = useState('Dashboard')
   const [appearanceMode, setAppearanceMode] = useState(() => {
@@ -24,12 +37,20 @@ const [goalDeadline, setGoalDeadline] = useState('')
   const [taskName, setTaskName] = useState('')
   const [taskGoalId, setTaskGoalId] = useState('')
   const [taskDeadline, setTaskDeadline] = useState('')
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const now = new Date()
+    return new Date(now.getFullYear(), now.getMonth(), 1)
+  })
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(() => dateKey(new Date()))
   const [remindersEnabled, setRemindersEnabled] = useState(() => localStorage.getItem('reminders-enabled') === 'true')
   const [reminderFeedback, setReminderFeedback] = useState('')
-  const [updateFeedUrl, setUpdateFeedUrl] = useState(() => window.TrexUpdateSettings?.getFeedUrl() || '')
   const [updateFeedback, setUpdateFeedback] = useState('')
+  const [updateInfo, setUpdateInfo] = useState(readNativeUpdateStatus)
+  const [updateNotice, setUpdateNotice] = useState(false)
   const [notificationPermission, setNotificationPermission] = useState(() =>
-    'Notification' in window ? Notification.permission : 'unsupported'
+    window.TrexNative
+      ? (window.TrexNative.hasNotificationPermission() ? 'granted' : 'default')
+      : 'Notification' in window ? Notification.permission : 'unsupported'
   )
   const [installPrompt, setInstallPrompt] = useState(null)
   const [appInstalled, setAppInstalled] = useState(() =>
@@ -45,9 +66,40 @@ const [goalDeadline, setGoalDeadline] = useState('')
       localStorage.setItem('appearance-mode', appearanceMode)
     }
     applyAppearance()
-    systemTheme.addEventListener('change', applyAppearance)
-    return () => systemTheme.removeEventListener('change', applyAppearance)
+    if (systemTheme.addEventListener) {
+      systemTheme.addEventListener('change', applyAppearance)
+      return () => systemTheme.removeEventListener('change', applyAppearance)
+    }
+    systemTheme.addListener(applyAppearance)
+    return () => systemTheme.removeListener(applyAppearance)
   }, [appearanceMode])
+
+  useEffect(() => {
+    if (!window.TrexNative) return undefined
+    function handlePermissionResult(granted) {
+      setNotificationPermission(granted ? 'granted' : 'denied')
+      setRemindersEnabled(granted)
+      setReminderFeedback(granted
+        ? 'Reminders are on. Trex will check for due items every morning, including when the app is closed.'
+        : 'Notifications are off. You can allow them in your phone’s app notification settings.')
+    }
+    window.onTrexNotificationPermissionResult = handlePermissionResult
+    return () => { delete window.onTrexNotificationPermissionResult }
+  }, [])
+
+  useEffect(() => {
+    if (!window.TrexNative) return undefined
+    const refresh = () => setUpdateInfo(readNativeUpdateStatus())
+    refresh()
+    const intervalId = window.setInterval(refresh, 3000)
+    return () => window.clearInterval(intervalId)
+  }, [activePage])
+
+  useEffect(() => {
+    if (!updateInfo.available) return
+    const dismissedKey = `update-notice-dismissed-${updateInfo.versionCode}`
+    if (localStorage.getItem(dismissedKey) !== 'true') setUpdateNotice(true)
+  }, [updateInfo])
 
   useEffect(() => {
     function captureInstallPrompt(event) {
@@ -84,6 +136,21 @@ const [goalDeadline, setGoalDeadline] = useState('')
   }, [tasks])
 
   useEffect(() => {
+    if (!window.TrexNative) return
+    const items = [
+      ...goals.filter(goal => goal.deadline && Number(goal.progress || 0) < 100)
+        .map(goal => ({ id: `goal-${goal.id}`, name: goal.name, type: 'Goal', deadline: goal.deadline })),
+      ...tasks.filter(task => task.deadline && !task.completed)
+        .map(task => ({ id: `task-${task.id}`, name: task.name, type: 'Task', deadline: task.deadline }))
+    ]
+    try {
+      window.TrexNative.syncReminderData(JSON.stringify({ enabled: remindersEnabled, items }))
+    } catch {
+      setReminderFeedback('Trex could not update your background reminders. Reopen the app and try again.')
+    }
+  }, [goals, tasks, remindersEnabled])
+
+  useEffect(() => {
     if ('serviceWorker' in navigator && window.isSecureContext) {
       navigator.serviceWorker.register('/reminder-worker.js').catch(() => {})
     }
@@ -94,6 +161,7 @@ const [goalDeadline, setGoalDeadline] = useState('')
   }, [remindersEnabled])
 
   useEffect(() => {
+    if (window.TrexNative) return undefined
     if (!remindersEnabled || notificationPermission !== 'granted') return undefined
 
     function checkDueItems() {
@@ -133,6 +201,18 @@ const [goalDeadline, setGoalDeadline] = useState('')
   }, [goals, tasks, remindersEnabled, notificationPermission])
 
   async function enableReminders() {
+    if (window.TrexNative) {
+      if (window.TrexNative.hasNotificationPermission()) {
+        setNotificationPermission('granted')
+        setRemindersEnabled(true)
+        setReminderFeedback('Reminders are on. Trex will check for due items every morning, including when the app is closed.')
+      } else {
+        window.TrexNative.requestNotificationPermission()
+        setReminderFeedback('Allow notifications in the Android prompt to turn reminders on.')
+      }
+      return
+    }
+
     if (!('Notification' in window)) {
       setNotificationPermission('unsupported')
       setReminderFeedback('This browser does not support notifications.')
@@ -158,15 +238,34 @@ const [goalDeadline, setGoalDeadline] = useState('')
     setReminderFeedback('Task and goal reminders are off.')
   }
 
-  function saveUpdateFeed(e) {
-    e.preventDefault()
-    const bridge = window.TrexUpdateSettings
-    if (!bridge) return
-    if (!bridge.saveFeedUrl(updateFeedUrl.trim())) {
-      setUpdateFeedback('Enter a valid HTTPS update feed address.')
+  function openUpdateSettings() {
+    localStorage.setItem(`update-notice-dismissed-${updateInfo.versionCode}`, 'true')
+    setUpdateNotice(false)
+    setActivePage('Settings')
+  }
+
+  function dismissUpdateNotice() {
+    localStorage.setItem(`update-notice-dismissed-${updateInfo.versionCode}`, 'true')
+    setUpdateNotice(false)
+  }
+
+  function handleUpdateAction() {
+    if (!window.TrexNative || !updateInfo.available) return
+    if (updateInfo.status === 'ready') {
+      const result = window.TrexNative.installDownloadedUpdate()
+      if (result === 'permission') {
+        setUpdateFeedback('Allow installs from Trex Goal Tracker in Android settings, then tap Update again.')
+      } else if (result === 'not-ready') {
+        setUpdateFeedback('The update file is not ready yet. Trex will retry the download when you are online.')
+      } else {
+        setUpdateFeedback('Android opened the installer. Confirm the update there to finish installing it.')
+      }
       return
     }
-    setUpdateFeedback(updateFeedUrl.trim() ? 'Update checks are on. Android will check about every six hours.' : 'Update checks are off.')
+
+    const started = window.TrexNative.retryUpdateDownload()
+    setUpdateFeedback(started ? 'Downloading the update in the background…' : 'The update is already downloading.')
+    setUpdateInfo(readNativeUpdateStatus())
   }
 
 function addGoal(e) {
@@ -236,18 +335,47 @@ function addGoal(e) {
     : 0
   const completedTasks = tasks.filter(task => task.completed).length
   const today = new Date()
-  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-  const upcomingDeadlines = [
-    ...goals
-      .filter(goal => goal.deadline && Number(goal.progress || 0) < 100)
+  const todayKey = dateKey(today)
+  const calendarItems = [
+    ...goals.filter(goal => goal.deadline && Number(goal.progress || 0) < 100)
       .map(goal => ({ id: `goal-${goal.id}`, name: goal.name, type: 'Goal', deadline: goal.deadline })),
-    ...tasks
-      .filter(task => task.deadline && !task.completed)
+    ...tasks.filter(task => task.deadline && !task.completed)
       .map(task => ({ id: `task-${task.id}`, name: task.name, type: 'Task', deadline: task.deadline }))
+  ]
+  const upcomingDeadlines = [
+    ...calendarItems
   ]
     .filter(item => item.deadline >= todayKey)
     .sort((first, second) => first.deadline.localeCompare(second.deadline))
     .slice(0, 5)
+
+  const monthStart = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1)
+  const firstWeekday = monthStart.getDay()
+  const daysInMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate()
+  const calendarCellCount = Math.ceil((firstWeekday + daysInMonth) / 7) * 7
+  const calendarCells = Array.from({ length: calendarCellCount }, (_, index) => {
+    const day = index - firstWeekday + 1
+    if (day < 1 || day > daysInMonth) return null
+    const date = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day)
+    const key = dateKey(date)
+    return { day, key, dueItems: calendarItems.filter(item => item.deadline === key) }
+  })
+  const selectedDateItems = calendarItems.filter(item => item.deadline === selectedCalendarDate)
+  const selectedDate = new Date(`${selectedCalendarDate}T12:00:00`)
+  const calendarMonthLabel = calendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const focusTask = tasks.find(task => !task.completed && task.deadline === todayKey) || tasks.find(task => !task.completed)
+  const focusGoal = goals.find(goal => Number(goal.progress || 0) < 100 && goal.deadline === todayKey)
+    || goals.find(goal => Number(goal.progress || 0) < 100)
+  const focusItem = focusTask || focusGoal
+  const weekProgress = tasks.length ? Math.round((completedTasks / tasks.length) * 100) : 0
+
+  function changeCalendarMonth(amount) {
+    const nextMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + amount, 1)
+    const selectedDay = Number(selectedCalendarDate.slice(-2)) || 1
+    const nextDays = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate()
+    setCalendarMonth(nextMonth)
+    setSelectedCalendarDate(dateKey(new Date(nextMonth.getFullYear(), nextMonth.getMonth(), Math.min(selectedDay, nextDays))))
+  }
 
   function formatDeadline(deadline) {
     return new Date(`${deadline}T00:00:00`).toLocaleDateString(undefined, {
@@ -318,70 +446,100 @@ function addGoal(e) {
       case 'Dashboard':
         return (
           <>
-            <h1>Dashboard</h1>
-            <p className="subtitle">Welcome back! Keep making progress.</p>
+            <p className="eyebrow">{today.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+            <h1>Make today count.</h1>
+            <p className="subtitle">A little progress is still progress.</p>
 
-            <div className="stats dashboard-stats">
-              <article className="stat-card">
-                <p>Total Goals</p>
-                <h2>{goals.length}</h2>
-                <span>Goals you are tracking</span>
-              </article>
-              <article className="stat-card">
-                <p>Completed Goals</p>
-                <h2>{completed}</h2>
-                <span>{goals.length - completed} still in progress</span>
-              </article>
-              <article className="stat-card progress-stat">
-                <p>Overall Progress</p>
-                <h2>{average}%</h2>
-                <div className="progress-bar" role="progressbar" aria-label="Overall goal progress" aria-valuenow={average} aria-valuemin="0" aria-valuemax="100">
-                  <div className="progress-fill" style={{ width: `${average}%` }} />
+            <div className="dashboard-focus-row">
+              <section className="panel focus-panel">
+                <p className="focus-label">TODAY’S FOCUS</p>
+                <h2>{focusItem ? focusItem.name : 'Choose one small thing to do today'}</h2>
+                <p>{focusTask ? 'Daily task · one step at a time' : focusGoal ? `Goal · ${focusGoal.category || 'Personal'}` : 'Add a task or goal and it will appear here.'}</p>
+                <button type="button" className="reminder-button" onClick={() => setActivePage(focusTask ? 'Daily Tasks' : focusGoal ? 'My Goals' : 'Daily Tasks')}>
+                  {focusTask ? 'View today’s tasks' : focusGoal ? 'View your goals' : 'Add a task'}
+                </button>
+              </section>
+              <section className="panel week-progress-panel">
+                <div className="week-progress-heading"><h2>Your week</h2><strong>{weekProgress}%</strong></div>
+                <div className="progress-bar" role="progressbar" aria-label="Completed task progress" aria-valuenow={weekProgress} aria-valuemin="0" aria-valuemax="100">
+                  <div className="progress-fill" style={{ width: `${weekProgress}%` }} />
                 </div>
-              </article>
-              <article className="stat-card">
-                <p>Daily Tasks</p>
-                <h2>{tasks.length}</h2>
-                <span>Total tasks added</span>
-              </article>
-              <article className="stat-card">
-                <p>Completed Tasks</p>
-                <h2>{completedTasks}</h2>
-                <span>{tasks.length - completedTasks} remaining</span>
-              </article>
+                <p>{completedTasks} of {tasks.length} tasks complete</p>
+                <span>{tasks.length ? 'Keep building your streak.' : 'Your first completed task starts your streak.'}</span>
+              </section>
             </div>
 
-            <section className="panel deadlines-panel">
-              <div className="section-heading">
-                <div>
-                  <h2>Upcoming Deadlines</h2>
-                  <p>Keep an eye on what is due next.</p>
+            <div className="dashboard-deadline-layout">
+              <section className="panel calendar-panel">
+                <div className="calendar-heading">
+                  <div><h2>Deadline calendar</h2><p>Dates with a dot have an open due item.</p></div>
+                  <div className="calendar-month-controls">
+                    <button type="button" aria-label="Previous month" onClick={() => changeCalendarMonth(-1)}>‹</button>
+                    <strong>{calendarMonthLabel}</strong>
+                    <button type="button" aria-label="Next month" onClick={() => changeCalendarMonth(1)}>›</button>
+                  </div>
                 </div>
-                <span className="deadline-count">{upcomingDeadlines.length}</span>
+                <div className="calendar-weekdays" aria-hidden="true">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => <span key={day}>{day}</span>)}</div>
+                <div className="calendar-grid" aria-label={calendarMonthLabel}>
+                  {calendarCells.map((cell, index) => cell ? (
+                    <button
+                      type="button"
+                      key={cell.key}
+                      className={`calendar-day${cell.key === selectedCalendarDate ? ' selected' : ''}${cell.key === todayKey ? ' today' : ''}${cell.dueItems.length ? ' has-due' : ''}`}
+                      aria-label={`${formatDeadline(cell.key)}${cell.dueItems.length ? `, ${cell.dueItems.length} due item${cell.dueItems.length === 1 ? '' : 's'}` : ''}`}
+                      aria-pressed={cell.key === selectedCalendarDate}
+                      onClick={() => setSelectedCalendarDate(cell.key)}
+                    >
+                      <span>{cell.day}</span>
+                      {cell.dueItems.length > 0 && <span className="calendar-day-dots" aria-hidden="true">{cell.dueItems.slice(0, 3).map(item => <i className={item.type.toLowerCase()} key={item.id} />)}</span>}
+                    </button>
+                  ) : <span className="calendar-day empty-day" key={`blank-${index}`} />)}
+                </div>
+                <div className="selected-date-deadlines">
+                  <div className="selected-date-heading">
+                    <strong>{selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
+                    <span>{selectedDateItems.length} due</span>
+                  </div>
+                  {selectedDateItems.length ? selectedDateItems.slice(0, 3).map(item => (
+                    <div className="selected-deadline-item" key={item.id}>
+                      <span className={`deadline-type ${item.type.toLowerCase()}`}>{item.type}</span>
+                      <strong>{item.name}</strong>
+                    </div>
+                  )) : <p className="empty">No open deadlines for this date.</p>}
+                </div>
+              </section>
+
+              <section className="panel coming-up-panel">
+                <div className="section-heading">
+                  <div><h2>Coming up</h2><p>Your next due items.</p></div>
+                  <span className="deadline-count">{upcomingDeadlines.length}</span>
+                </div>
+                {upcomingDeadlines.length ? (
+                  <ul className="deadline-list">
+                    {upcomingDeadlines.slice(0, 4).map(item => (
+                      <li key={item.id}>
+                        <div className="deadline-item-name">
+                          <span className={`deadline-type ${item.type.toLowerCase()}`}>{item.type}</span>
+                          <strong>{item.name}</strong>
+                        </div>
+                        <time dateTime={item.deadline}>{formatDeadline(item.deadline)}</time>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="empty deadline-empty">No upcoming deadlines. Add a due date to a goal or task to see it here.</p>}
+              </section>
+            </div>
+
+            <details className="dashboard-summary">
+              <summary>Full progress summary</summary>
+              <div className="dashboard-summary-grid">
+                <div><span>Total goals</span><strong>{goals.length}</strong></div>
+                <div><span>Completed goals</span><strong>{completed}</strong></div>
+                <div><span>Overall progress</span><strong>{average}%</strong></div>
+                <div><span>Daily tasks</span><strong>{tasks.length}</strong></div>
+                <div><span>Completed tasks</span><strong>{completedTasks}</strong></div>
               </div>
-              {upcomingDeadlines.length ? (
-                <ul className="deadline-list">
-                  {upcomingDeadlines.map(item => (
-                    <li key={item.id}>
-                      <div className="deadline-item-name">
-                        <span className={`deadline-type ${item.type.toLowerCase()}`}>{item.type}</span>
-                        <strong>{item.name}</strong>
-                      </div>
-                      <time dateTime={item.deadline}>{formatDeadline(item.deadline)}</time>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="empty deadline-empty">No upcoming deadlines. Add a due date to a goal or task to see it here.</p>
-              )}
-            </section>
-
-            <div className="panel">
-              <h2>Recent Goals</h2>
-              {goals.length ? renderGoals() : (
-                <p className="empty">No goals yet. Start by adding one!</p>
-              )}
-            </div>
+            </details>
           </>
         )
 
@@ -504,33 +662,36 @@ function addGoal(e) {
             </div>
             <div className="panel notification-settings">
               <h2>Task and Goal Reminders</h2>
-              <p>Get a browser notification when unfinished tasks or goals are due or overdue.</p>
-              <p className="notification-note">The app checks for reminders while it is open. Your browser must allow notifications for this site.</p>
+              <p>Get a reminder for unfinished tasks and goals even when Trex is closed.</p>
+              <p className="notification-note">On Android, Trex checks every morning at 9:00. Battery settings may delay a reminder.</p>
               <div className="notification-controls">
                 <span className={`notification-status ${remindersEnabled && notificationPermission === 'granted' ? 'enabled' : ''}`}>
-                  {notificationPermission === 'unsupported' ? 'Notifications unavailable in this browser' : remindersEnabled && notificationPermission === 'granted' ? 'Reminders are on' : notificationPermission === 'denied' ? 'Notifications blocked by browser' : 'Reminders are off'}
+                  {notificationPermission === 'unsupported' ? 'Notifications unavailable in this browser' : remindersEnabled && notificationPermission === 'granted' ? 'Reminders are on' : notificationPermission === 'denied' ? 'Notifications blocked' : 'Reminders are off'}
                 </span>
                 {remindersEnabled && notificationPermission === 'granted' ? (
                   <button type="button" className="reminder-button secondary" onClick={disableReminders}>Turn reminders off</button>
+                ) : notificationPermission === 'denied' && window.TrexNative ? (
+                  <button type="button" className="reminder-button" onClick={() => window.TrexNative.openNotificationSettings()}>Open notification settings</button>
                 ) : (
                   <button type="button" className="reminder-button" onClick={enableReminders} disabled={notificationPermission === 'unsupported'}>Enable notifications</button>
                 )}
               </div>
               {reminderFeedback && <p className="reminder-feedback" role="status">{reminderFeedback}</p>}
             </div>
-            {window.TrexUpdateSettings && <div className="panel update-settings">
-              <h2>App Updates</h2>
-              <p>Get a phone notification when a newer Trex Goal Tracker version is available.</p>
-              <form onSubmit={saveUpdateFeed}>
-                <label htmlFor="update-feed-url">Update feed address</label>
-                <input id="update-feed-url" type="url" inputMode="url" placeholder="https://raw.githubusercontent.com/…/latest.json" value={updateFeedUrl} onChange={event => setUpdateFeedUrl(event.target.value)} />
-                <div className="notification-controls">
-                  <button type="submit" className="reminder-button">Save update settings</button>
-                  {updateFeedUrl && <button type="button" className="reminder-button secondary" onClick={() => { setUpdateFeedUrl(''); window.TrexUpdateSettings.saveFeedUrl(''); setUpdateFeedback('Update checks are off.') }}>Turn off updates</button>}
-                </div>
-              </form>
+            {window.TrexNative && updateInfo.available && <div className="panel update-settings">
+              <h2>Update available</h2>
+              <p>Trex Goal Tracker {updateInfo.versionName} is ready to install.</p>
+              {updateInfo.releaseNotes && <p className="notification-note">{updateInfo.releaseNotes}</p>}
+              <p className="notification-note">Trex downloads updates in the background. Android asks you to confirm before installing.</p>
+              <div className="notification-controls">
+                <button type="button" className="reminder-button" onClick={handleUpdateAction} disabled={updateInfo.status === 'downloading'}>
+                  {updateInfo.status === 'ready' ? 'Update' : updateInfo.status === 'downloading' ? 'Downloading…' : 'Retry download'}
+                </button>
+                <span className={`notification-status ${updateInfo.status === 'ready' ? 'enabled' : ''}`}>
+                  {updateInfo.status === 'ready' ? 'Downloaded' : updateInfo.status === 'downloading' ? 'Downloading automatically' : 'Download needs retry'}
+                </span>
+              </div>
               {updateFeedback && <p className="reminder-feedback" role="status">{updateFeedback}</p>}
-              <p className="notification-note">Android checks while connected to the internet. Checks can be delayed by battery settings. Allow notifications when Android asks.</p>
             </div>}
             <div className="panel install-settings">
               <h2>Install on Android</h2>
@@ -546,7 +707,7 @@ function addGoal(e) {
             </div>
             <div className="panel">
               <h2>Trex Goal Tracker</h2>
-              <p>Version 1.2.0</p>
+              <p>Version 1.3.0</p>
               <p>Your goals are currently saved in this browser.</p>
             </div>
           </>
@@ -590,6 +751,18 @@ function addGoal(e) {
       <main className="main-content">
         {renderPage()}
       </main>
+      {updateNotice && updateInfo.available && <div className="update-notice-backdrop" role="presentation">
+        <section className="update-notice" role="dialog" aria-modal="true" aria-labelledby="update-notice-title">
+          <span className="update-notice-icon" aria-hidden="true">↑</span>
+          <h2 id="update-notice-title">New update available</h2>
+          <p>Trex Goal Tracker {updateInfo.versionName} is downloading in the background.</p>
+          {updateInfo.releaseNotes && <p className="update-notice-notes">{updateInfo.releaseNotes}</p>}
+          <div className="update-notice-actions">
+            <button type="button" className="reminder-button secondary" onClick={dismissUpdateNotice}>Not now</button>
+            <button type="button" className="reminder-button" onClick={openUpdateSettings}>View update</button>
+          </div>
+        </section>
+      </div>}
     </div>
   )
 }
