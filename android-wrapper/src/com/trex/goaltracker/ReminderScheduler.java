@@ -8,6 +8,9 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Build;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -18,7 +21,7 @@ import org.json.JSONObject;
 
 public final class ReminderScheduler {
     private static final String PREFS = "task-reminders";
-    private static final String CHANNEL_ID = "task_goal_reminders";
+    private static final String CHANNEL_ID = "task_goal_alarms";
     private static final int ALARM_ID = 4101;
     private static final int NOTIFICATION_ID = 4102;
 
@@ -47,7 +50,7 @@ public final class ReminderScheduler {
                     String name = item.optString("name", "").trim();
                     String deadline = item.optString("deadline", "");
                     String type = item.optString("type", "Task");
-                    if (name.isEmpty() || name.length() > 160 || !deadline.matches("\\d{4}-\\d{2}-\\d{2}")) continue;
+                    if (name.isEmpty() || name.length() > 160 || (!deadline.isEmpty() && !deadline.matches("\\d{4}-\\d{2}-\\d{2}"))) continue;
                     JSONObject safe = new JSONObject();
                     safe.put("id", item.optString("id", Integer.toString(index)));
                     safe.put("name", name);
@@ -56,8 +59,11 @@ public final class ReminderScheduler {
                     safeItems.put(safe);
                 }
             }
+            String time = data.optString("time", "09:00");
+            if (!time.matches("([01]\\d|2[0-3]):[0-5]\\d")) time = "09:00";
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean("enabled", data.optBoolean("enabled", false))
+                .putString("time", time)
                 .putString("items", safeItems.toString())
                 .apply();
             schedule(context);
@@ -95,14 +101,12 @@ public final class ReminderScheduler {
     private static long nextTrigger(Context context) {
         android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         Calendar now = Calendar.getInstance();
-        String today = todayKey();
-        boolean dueNow = !dueItems(context, today).isEmpty();
-        if (dueNow && !today.equals(prefs.getString("last-notified-day", ""))) {
-            return System.currentTimeMillis() + 30000L;
-        }
+        String time = prefs.getString("time", "09:00");
+        if (!time.matches("([01]\\d|2[0-3]):[0-5]\\d")) time = "09:00";
+        String[] parts = time.split(":");
         Calendar next = Calendar.getInstance();
-        next.set(Calendar.HOUR_OF_DAY, 9);
-        next.set(Calendar.MINUTE, 0);
+        next.set(Calendar.HOUR_OF_DAY, Integer.parseInt(parts[0]));
+        next.set(Calendar.MINUTE, Integer.parseInt(parts[1]));
         next.set(Calendar.SECOND, 0);
         next.set(Calendar.MILLISECOND, 0);
         if (next.getTimeInMillis() <= now.getTimeInMillis()) next.add(Calendar.DAY_OF_YEAR, 1);
@@ -118,7 +122,7 @@ public final class ReminderScheduler {
         List<JSONObject> due = new ArrayList<JSONObject>();
         for (JSONObject item : readItems(context)) {
             String deadline = item.optString("deadline", "");
-            if (!deadline.isEmpty() && deadline.compareTo(today) <= 0) due.add(item);
+            if (deadline.isEmpty() || deadline.compareTo(today) <= 0) due.add(item);
         }
         return due;
     }
@@ -139,8 +143,13 @@ public final class ReminderScheduler {
     private static void showReminder(Context context, List<JSONObject> items) {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
+        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+        if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(new NotificationChannel(CHANNEL_ID, "Task and goal reminders", NotificationManager.IMPORTANCE_DEFAULT));
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Task and goal alarms", NotificationManager.IMPORTANCE_HIGH);
+            AudioAttributes audio = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build();
+            channel.setSound(sound, audio);
+            manager.createNotificationChannel(channel);
         }
         StringBuilder names = new StringBuilder();
         int shown = Math.min(3, items.size());
@@ -157,6 +166,7 @@ public final class ReminderScheduler {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(context, CHANNEL_ID)
             : new Notification.Builder(context);
+        if (Build.VERSION.SDK_INT < 26) builder.setSound(sound);
         Notification notification = builder.setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Trex Goal Tracker reminder")
             .setContentText(body)

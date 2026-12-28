@@ -1,5 +1,7 @@
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { activitySummary, defaultCategories, nextOccurrence } from './trackerData.js'
+import { releaseNotes, unseenReleaseNotes } from './releaseNotes.js'
 import './App.css'
 
 function dateKey(date) {
@@ -37,6 +39,25 @@ const [goalDeadline, setGoalDeadline] = useState('')
   const [taskName, setTaskName] = useState('')
   const [taskGoalId, setTaskGoalId] = useState('')
   const [taskDeadline, setTaskDeadline] = useState('')
+  const [taskRepeat, setTaskRepeat] = useState('none')
+  const [taskCategory, setTaskCategory] = useState('')
+  const [categories, setCategories] = useState(() => {
+    const saved = JSON.parse(localStorage.getItem('goal-categories') || '[]')
+    return [...new Set([...defaultCategories, ...saved, ...goals.map(goal => goal.category).filter(Boolean)])]
+  })
+  const [newCategory, setNewCategory] = useState('')
+  const [categoryFeedback, setCategoryFeedback] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('All')
+  const [taskFilter, setTaskFilter] = useState('All')
+  const [activity, setActivity] = useState(() => JSON.parse(localStorage.getItem('task-activity') || '[]'))
+  const [chartDays, setChartDays] = useState(7)
+  const [reminderTime, setReminderTime] = useState(() => {
+    const saved = localStorage.getItem('reminder-time') || '09:00'
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(saved) ? saved : '09:00'
+  })
+  const touchStart = useRef(null)
+  const whatsNewDialog = useRef(null)
+  const [unseenReleases, setUnseenReleases] = useState(unseenReleaseNotes)
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
@@ -56,6 +77,20 @@ const [goalDeadline, setGoalDeadline] = useState('')
   const [appInstalled, setAppInstalled] = useState(() =>
     window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
   )
+
+  useEffect(() => {
+    const dialog = whatsNewDialog.current
+    if (unseenReleases.length && dialog && !dialog.open) {
+      dialog.showModal()
+      dialog.querySelector('h2')?.focus({ preventScroll: true })
+    }
+  }, [unseenReleases])
+
+  function acknowledgeWhatsNew() {
+    const latestCode = Math.max(...releaseNotes.map(release => release.code))
+    localStorage.setItem('last-seen-release', String(latestCode))
+    setUnseenReleases([])
+  }
 
   useEffect(() => {
     const root = document.documentElement
@@ -80,7 +115,7 @@ const [goalDeadline, setGoalDeadline] = useState('')
       setNotificationPermission(granted ? 'granted' : 'denied')
       setRemindersEnabled(granted)
       setReminderFeedback(granted
-        ? 'Reminders are on. Trex will check for due items every morning, including when the app is closed.'
+        ? 'Reminders are on at your chosen time, including when Trex is closed on Android.'
         : 'Notifications are off. You can allow them in your phone’s app notification settings.')
     }
     window.onTrexNotificationPermissionResult = handlePermissionResult
@@ -136,19 +171,31 @@ const [goalDeadline, setGoalDeadline] = useState('')
   }, [tasks])
 
   useEffect(() => {
+    localStorage.setItem('goal-categories', JSON.stringify(categories))
+  }, [categories])
+
+  useEffect(() => {
+    localStorage.setItem('task-activity', JSON.stringify(activity))
+  }, [activity])
+
+  useEffect(() => {
+    localStorage.setItem('reminder-time', reminderTime)
+  }, [reminderTime])
+
+  useEffect(() => {
     if (!window.TrexNative) return
     const items = [
       ...goals.filter(goal => goal.deadline && Number(goal.progress || 0) < 100)
         .map(goal => ({ id: `goal-${goal.id}`, name: goal.name, type: 'Goal', deadline: goal.deadline })),
-      ...tasks.filter(task => task.deadline && !task.completed)
-        .map(task => ({ id: `task-${task.id}`, name: task.name, type: 'Task', deadline: task.deadline }))
+      ...tasks.filter(task => !task.completed)
+        .map(task => ({ id: `task-${task.id}`, name: task.name, type: 'Task', deadline: task.deadline || '' }))
     ]
     try {
-      window.TrexNative.syncReminderData(JSON.stringify({ enabled: remindersEnabled, items }))
+      window.TrexNative.syncReminderData(JSON.stringify({ enabled: remindersEnabled, time: reminderTime, items }))
     } catch {
       setReminderFeedback('Trex could not update your background reminders. Reopen the app and try again.')
     }
-  }, [goals, tasks, remindersEnabled])
+  }, [goals, tasks, remindersEnabled, reminderTime])
 
   useEffect(() => {
     if ('serviceWorker' in navigator && window.isSecureContext) {
@@ -166,13 +213,15 @@ const [goalDeadline, setGoalDeadline] = useState('')
 
     function checkDueItems() {
       const now = new Date()
+      const [hour, minute] = reminderTime.split(':').map(Number)
+      if (now.getHours() * 60 + now.getMinutes() < hour * 60 + minute) return
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
       const dueItems = [
         ...goals
           .filter(goal => goal.deadline && goal.deadline <= today && Number(goal.progress || 0) < 100)
           .map(goal => ({ id: `goal-${goal.id}`, name: goal.name, type: 'Goal' })),
         ...tasks
-          .filter(task => task.deadline && task.deadline <= today && !task.completed)
+          .filter(task => (!task.deadline || task.deadline <= today) && !task.completed)
           .map(task => ({ id: `task-${task.id}`, name: task.name, type: 'Task' }))
       ]
       const storageKey = `reminders-sent-${today}`
@@ -198,14 +247,14 @@ const [goalDeadline, setGoalDeadline] = useState('')
     checkDueItems()
     const intervalId = window.setInterval(checkDueItems, 60_000)
     return () => window.clearInterval(intervalId)
-  }, [goals, tasks, remindersEnabled, notificationPermission])
+  }, [goals, tasks, remindersEnabled, notificationPermission, reminderTime])
 
   async function enableReminders() {
     if (window.TrexNative) {
       if (window.TrexNative.hasNotificationPermission()) {
         setNotificationPermission('granted')
         setRemindersEnabled(true)
-        setReminderFeedback('Reminders are on. Trex will check for due items every morning, including when the app is closed.')
+        setReminderFeedback('Reminders are on at your chosen time, including when Trex is closed on Android.')
       } else {
         window.TrexNative.requestNotificationPermission()
         setReminderFeedback('Allow notifications in the Android prompt to turn reminders on.')
@@ -291,6 +340,8 @@ function addGoal(e) {
   setGoalPriority('Medium')
   setGoalCategory('Personal')
   setGoalDeadline('')
+  setCategoryFilter('All')
+  e.currentTarget.querySelector('details')?.removeAttribute('open')
 
   setActivePage('My Goals')
 }
@@ -311,22 +362,54 @@ function addGoal(e) {
     e.preventDefault()
     if (!taskName.trim()) return
 
+    const linkedGoal = goals.find(goal => String(goal.id) === String(taskGoalId))
+    const deadline = taskDeadline || (taskRepeat !== 'none' ? dateKey(new Date()) : '')
     setTasks(previous => [...previous, {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name: taskName.trim(),
       goalId: taskGoalId,
-      deadline: taskDeadline,
+      deadline,
+      repeat: taskRepeat,
+      repeatAnchorDay: deadline ? Number(deadline.slice(-2)) : undefined,
+      category: taskCategory || linkedGoal?.category || 'Personal',
       completed: false
     }])
     setTaskName('')
     setTaskGoalId('')
     setTaskDeadline('')
+    setTaskRepeat('none')
+    setTaskCategory('')
+    setTaskFilter('All')
+    e.currentTarget.querySelector('details')?.removeAttribute('open')
   }
 
   function toggleTask(id) {
-    setTasks(previous => previous.map(task =>
-      task.id === id ? { ...task, completed: !task.completed } : task
-    ))
+    const task = tasks.find(item => item.id === id)
+    if (!task) return
+    const completedNow = !task.completed
+    const next = completedNow && task.repeat && task.repeat !== 'none'
+      && !tasks.some(item => item.previousId === id) ? nextOccurrence(task) : null
+    setTasks(previous => [
+      ...previous.map(item => item.id === id ? { ...item, completed: completedNow } : item),
+      ...(next ? [next] : [])
+    ])
+    setActivity(previous => [
+      ...previous.filter(event => event.taskId !== id),
+      ...(completedNow ? [{ taskId: id, date: dateKey(new Date()) }] : [])
+    ])
+  }
+
+  function addCategory(event) {
+    event.preventDefault()
+    const name = newCategory.trim().replace(/\s+/g, ' ')
+    if (!name) return
+    if (name.toLowerCase() === 'all' || categories.some(category => category.toLowerCase() === name.toLowerCase())) {
+      setCategoryFeedback('That category already exists.')
+      return
+    }
+    setCategories(previous => [...previous, name])
+    setNewCategory('')
+    setCategoryFeedback('Category added.')
   }
 
   const completed = goals.filter(g => Number(g.progress) >= 100).length
@@ -367,7 +450,8 @@ function addGoal(e) {
   const focusGoal = goals.find(goal => Number(goal.progress || 0) < 100 && goal.deadline === todayKey)
     || goals.find(goal => Number(goal.progress || 0) < 100)
   const focusItem = focusTask || focusGoal
-  const weekProgress = tasks.length ? Math.round((completedTasks / tasks.length) * 100) : 0
+  const activityStats = activitySummary(activity, todayKey, chartDays)
+  const chartMax = Math.max(1, ...activityStats.chart.map(day => day.count))
 
   function changeCalendarMonth(amount) {
     const nextMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + amount, 1)
@@ -390,8 +474,33 @@ function addGoal(e) {
     { name: 'Settings', icon: '⚙️' }
   ]
 
+  function startPageSwipe(event) {
+    if (event.touches.length !== 1 || event.target.closest('input, select, textarea, button, a, summary, label')) {
+      touchStart.current = null
+      return
+    }
+    const touch = event.touches[0]
+    touchStart.current = { x: touch.clientX, y: touch.clientY }
+  }
+
+  function finishPageSwipe(event) {
+    const start = touchStart.current
+    touchStart.current = null
+    if (!start || !event.changedTouches.length || updateNotice) return
+    const touch = event.changedTouches[0]
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.6) return
+    const index = menu.findIndex(item => item.name === activePage)
+    const next = menu[index + (dx < 0 ? 1 : -1)]
+    if (next) {
+      setActivePage(next.name)
+      window.scrollTo(0, 0)
+    }
+  }
+
   function renderGoals() {
-    return goals.map(goal => (
+    return goals.filter(goal => categoryFilter === 'All' || (goal.category || 'Personal') === categoryFilter).map(goal => (
       <div className="goal-card" key={goal.id}>
         <h3>{goal.name}</h3>
 
@@ -441,6 +550,28 @@ function addGoal(e) {
     ))
   }
 
+  function renderTask(task) {
+    const linkedGoal = goals.find(goal => String(goal.id) === String(task.goalId))
+    return (
+      <article className={`task-card${task.completed ? ' completed' : ''}`} key={task.id}>
+        <label className="task-check">
+          <input type="checkbox" checked={Boolean(task.completed)} onChange={() => toggleTask(task.id)}
+            aria-label={`${task.completed ? 'Mark incomplete' : 'Mark complete'}: ${task.name}`} />
+          <span>{task.name}</span>
+        </label>
+        <div className="task-meta">
+          {linkedGoal && <span className="category">Goal: {linkedGoal.name}</span>}
+          {task.deadline && <span className="deadline">Due: {task.deadline}</span>}
+          {task.category && <span className="category">{task.category}</span>}
+          {task.repeat && task.repeat !== 'none' && <span className="category">Repeats {task.repeat}</span>}
+        </div>
+        <button type="button" className="task-delete"
+          onClick={() => setTasks(previous => previous.filter(item => item.id !== task.id))}
+          aria-label={`Delete ${task.name}`}>Delete</button>
+      </article>
+    )
+  }
+
   function renderPage() {
     switch (activePage) {
       case 'Dashboard':
@@ -460,12 +591,9 @@ function addGoal(e) {
                 </button>
               </section>
               <section className="panel week-progress-panel">
-                <div className="week-progress-heading"><h2>Your week</h2><strong>{weekProgress}%</strong></div>
-                <div className="progress-bar" role="progressbar" aria-label="Completed task progress" aria-valuenow={weekProgress} aria-valuemin="0" aria-valuemax="100">
-                  <div className="progress-fill" style={{ width: `${weekProgress}%` }} />
-                </div>
-                <p>{completedTasks} of {tasks.length} tasks complete</p>
-                <span>{tasks.length ? 'Keep building your streak.' : 'Your first completed task starts your streak.'}</span>
+                <div className="week-progress-heading"><h2>Task streak</h2><strong>{activityStats.streak} day{activityStats.streak === 1 ? '' : 's'}</strong></div>
+                <p>Best streak · {activityStats.best} day{activityStats.best === 1 ? '' : 's'}</p>
+                <span>Complete a task each day to keep your streak going.</span>
               </section>
             </div>
 
@@ -530,6 +658,24 @@ function addGoal(e) {
               </section>
             </div>
 
+            <details className="dashboard-summary activity-summary">
+              <summary>Activity chart</summary>
+              <div className="chart-heading">
+                <p>Tasks completed per day</p>
+                <select aria-label="Chart period" value={chartDays} onChange={event => setChartDays(Number(event.target.value))}>
+                  <option value={7}>7 days</option><option value={30}>30 days</option>
+                </select>
+              </div>
+              <div className="activity-chart" role="list" aria-label="Daily task completions">
+                {activityStats.chart.map(day => <div className="activity-column" role="listitem" key={day.date}
+                  aria-label={`${formatDeadline(day.date)}: ${day.count} tasks completed`} title={`${day.date}: ${day.count} completed`}>
+                  <div className="activity-bar-track"><span style={{ height: `${day.count / chartMax * 100}%` }} /></div>
+                  {chartDays === 7 && <small>{new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short' })}</small>}
+                </div>)}
+              </div>
+              {!activity.length && <p className="notification-note">Your chart starts when you complete a task.</p>}
+            </details>
+
             <details className="dashboard-summary">
               <summary>Full progress summary</summary>
               <div className="dashboard-summary-grid">
@@ -552,46 +698,38 @@ function addGoal(e) {
             <h1>My Goals</h1>
             <p className="subtitle">Set a goal and track your progress.</p>
 
-            <form onSubmit={addGoal} className="add-form">
-              <input
-                value={goalName}
-                onChange={e => setGoalName(e.target.value)}
-                placeholder="What do you want to achieve?"
-                required
-              />
-
-              <select
-                value={goalCategory}
-                onChange={e => setGoalCategory(e.target.value)}
-              >
-                <option value="Personal">Personal</option>
-                <option value="Business">Business</option>
-                <option value="Finance">Finance</option>
-                <option value="Health">Health</option>
-                <option value="Education">Education</option>
-                <option value="Career">Career</option>
-              </select>
-
-              <select
-                value={goalPriority}
-                onChange={e => setGoalPriority(e.target.value)}
-              >
-                <option value="High">High Priority</option>
-                <option value="Medium">Medium Priority</option>
-                <option value="Low">Low Priority</option>
-              </select>
-
-              <input
-                type="date"
-                value={goalDeadline}
-                onChange={e => setGoalDeadline(e.target.value)}
-              />
-
-              <button type="submit">+ Add Goal</button>
+            <form onSubmit={addGoal} className="add-form compact-form">
+              <div className="form-primary">
+                <input value={goalName} onChange={e => setGoalName(e.target.value)} placeholder="What do you want to achieve?" required />
+                <button type="submit">+ Add Goal</button>
+              </div>
+              <details className="form-options">
+                <summary>Goal options</summary>
+                <div className="option-fields">
+                  <label>Category
+                    <select value={goalCategory} onChange={e => setGoalCategory(e.target.value)}>
+                      {categories.map(category => <option key={category}>{category}</option>)}
+                    </select>
+                  </label>
+                  <label>Priority
+                    <select value={goalPriority} onChange={e => setGoalPriority(e.target.value)}>
+                      <option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option>
+                    </select>
+                  </label>
+                  <label>Due date<input type="date" value={goalDeadline} onChange={e => setGoalDeadline(e.target.value)} /></label>
+                </div>
+              </details>
             </form>
 
+            <details className="list-filter">
+              <summary>Filter by category</summary>
+              <select aria-label="Filter goals by category" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
+                <option>All</option>{categories.map(category => <option key={category}>{category}</option>)}
+              </select>
+            </details>
+
             <section className="goal-list" aria-label="My goals">
-              {goals.length ? renderGoals() : (
+              {goals.length ? (renderGoals().length ? renderGoals() : <p className="empty">No goals in this category.</p>) : (
                 <p className="empty">No goals yet. Add your first goal above.</p>
               )}
             </section>
@@ -602,37 +740,54 @@ function addGoal(e) {
           <>
             <h1>Daily Tasks</h1>
             <p className="subtitle">Break your goals into daily actions.</p>
-            <form onSubmit={addTask} className="add-form task-form">
-              <input value={taskName} onChange={e => setTaskName(e.target.value)}
-                placeholder="What do you need to do?" aria-label="Task name" required />
-              <select value={taskGoalId} onChange={e => setTaskGoalId(e.target.value)} aria-label="Associated goal">
-                <option value="">No goal linked</option>
-                {goals.map(goal => <option key={goal.id} value={String(goal.id)}>{goal.name}</option>)}
-              </select>
-              <input type="date" value={taskDeadline} onChange={e => setTaskDeadline(e.target.value)} aria-label="Task due date" />
-              <button type="submit">+ Add Task</button>
+            <form onSubmit={addTask} className="add-form task-form compact-form">
+              <div className="form-primary">
+                <input value={taskName} onChange={e => setTaskName(e.target.value)} placeholder="What do you need to do?" aria-label="Task name" required />
+                <button type="submit">+ Add Task</button>
+              </div>
+              <details className="form-options">
+                <summary>Task options</summary>
+                <div className="option-fields">
+                  <label>Linked goal
+                    <select value={taskGoalId} onChange={e => setTaskGoalId(e.target.value)}>
+                      <option value="">No goal linked</option>
+                      {goals.map(goal => <option key={goal.id} value={String(goal.id)}>{goal.name}</option>)}
+                    </select>
+                  </label>
+                  <label>Due date<input type="date" value={taskDeadline} onChange={e => setTaskDeadline(e.target.value)} /></label>
+                  <label>Category
+                    <select value={taskCategory} onChange={e => setTaskCategory(e.target.value)}>
+                      <option value="">Use linked goal or Personal</option>
+                      {categories.map(category => <option key={category}>{category}</option>)}
+                    </select>
+                  </label>
+                  <label>Repeat
+                    <select value={taskRepeat} onChange={e => setTaskRepeat(e.target.value)}>
+                      <option value="none">Does not repeat</option><option value="daily">Daily</option>
+                      <option value="weekly">Weekly</option><option value="monthly">Monthly</option>
+                    </select>
+                  </label>
+                </div>
+                <p className="notification-note">Repeating tasks create the next date when completed. Without a due date, they start today.</p>
+              </details>
             </form>
 
+            <details className="list-filter">
+              <summary>Filter by category</summary>
+              <select aria-label="Filter tasks by category" value={taskFilter} onChange={e => setTaskFilter(e.target.value)}>
+                <option>All</option>{categories.map(category => <option key={category}>{category}</option>)}
+              </select>
+            </details>
+
             <section className="task-list" aria-label="Daily tasks">
-              {tasks.length ? tasks.map(task => {
-                const linkedGoal = goals.find(goal => String(goal.id) === String(task.goalId))
-                return (
-                  <article className={`task-card${task.completed ? ' completed' : ''}`} key={task.id}>
-                    <label className="task-check">
-                      <input type="checkbox" checked={task.completed} onChange={() => toggleTask(task.id)}
-                        aria-label={`${task.completed ? 'Mark incomplete' : 'Mark complete'}: ${task.name}`} />
-                      <span>{task.name}</span>
-                    </label>
-                    <div className="task-meta">
-                      {linkedGoal && <span className="category">Goal: {linkedGoal.name}</span>}
-                      {task.deadline && <span className="deadline">Due: {task.deadline}</span>}
-                    </div>
-                    <button type="button" className="task-delete"
-                      onClick={() => setTasks(previous => previous.filter(item => item.id !== task.id))}
-                      aria-label={`Delete ${task.name}`}>Delete</button>
-                  </article>
-                )
-              }) : <p className="empty task-empty">No tasks yet. Add a task to get started.</p>}
+              {tasks.filter(task => !task.completed && (taskFilter === 'All' || (task.category || 'Personal') === taskFilter)).map(renderTask)}
+              {!tasks.some(task => !task.completed && (taskFilter === 'All' || (task.category || 'Personal') === taskFilter)) &&
+                <p className="empty task-empty">No open tasks here.</p>}
+              {tasks.some(task => task.completed && (taskFilter === 'All' || (task.category || 'Personal') === taskFilter)) &&
+                <details className="completed-tasks">
+                  <summary>Completed tasks</summary>
+                  {tasks.filter(task => task.completed && (taskFilter === 'All' || (task.category || 'Personal') === taskFilter)).map(renderTask)}
+                </details>}
             </section>
           </>
         )
@@ -663,7 +818,12 @@ function addGoal(e) {
             <div className="panel notification-settings">
               <h2>Task and Goal Reminders</h2>
               <p>Get a reminder for unfinished tasks and goals even when Trex is closed.</p>
-              <p className="notification-note">On Android, Trex checks every morning at 9:00. Battery settings may delay a reminder.</p>
+              <label className="reminder-time">Daily alarm time
+                <input type="time" value={reminderTime} onChange={event => {
+                  if (event.target.value) setReminderTime(event.target.value)
+                }} />
+              </label>
+              <p className="notification-note">Android plays a reminder notification at this local time for due or overdue items. Battery settings may delay it.</p>
               <div className="notification-controls">
                 <span className={`notification-status ${remindersEnabled && notificationPermission === 'granted' ? 'enabled' : ''}`}>
                   {notificationPermission === 'unsupported' ? 'Notifications unavailable in this browser' : remindersEnabled && notificationPermission === 'granted' ? 'Reminders are on' : notificationPermission === 'denied' ? 'Notifications blocked' : 'Reminders are off'}
@@ -678,6 +838,16 @@ function addGoal(e) {
               </div>
               {reminderFeedback && <p className="reminder-feedback" role="status">{reminderFeedback}</p>}
             </div>
+            <details className="dashboard-summary category-settings">
+              <summary>Manage categories</summary>
+              <p className="notification-note">Add a category for your goals and tasks.</p>
+              <form className="category-form" onSubmit={addCategory}>
+                <input value={newCategory} onChange={event => setNewCategory(event.target.value)} placeholder="Category name" aria-label="New category name" maxLength={40} required />
+                <button className="reminder-button" type="submit">Add</button>
+              </form>
+              {categoryFeedback && <p role="status" className="notification-note">{categoryFeedback}</p>}
+              <p className="notification-note">{categories.join(' · ')}</p>
+            </details>
             {window.TrexNative && updateInfo.available && <div className="panel update-settings">
               <h2>Update available</h2>
               <p>Trex Goal Tracker {updateInfo.versionName} is ready to install.</p>
@@ -707,8 +877,9 @@ function addGoal(e) {
             </div>
             <div className="panel">
               <h2>Trex Goal Tracker</h2>
-              <p>Version 1.3.0</p>
+              <p>Version {releaseNotes.at(-1).version}</p>
               <p>Your goals are currently saved in this browser.</p>
+              <button type="button" className="reminder-button secondary" onClick={() => setUnseenReleases([releaseNotes.at(-1)])}>What’s new</button>
             </div>
           </>
         )
@@ -735,6 +906,7 @@ function addGoal(e) {
               className={`nav-link ${
                 activePage === item.name ? 'active' : ''
               }`}
+              aria-current={activePage === item.name ? 'page' : undefined}
               onClick={() => setActivePage(item.name)}
             >
               <span>{item.icon}</span>
@@ -748,10 +920,21 @@ function addGoal(e) {
         </div>
       </aside>
 
-      <main className="main-content">
+      <main className="main-content" onTouchStart={startPageSwipe} onTouchEnd={finishPageSwipe}
+        onTouchCancel={() => { touchStart.current = null }}>
         {renderPage()}
       </main>
-      {updateNotice && updateInfo.available && <div className="update-notice-backdrop" role="presentation">
+      {unseenReleases.length > 0 && <dialog ref={whatsNewDialog} className="whats-new-dialog" aria-labelledby="whats-new-title" onClose={acknowledgeWhatsNew}>
+        <h2 id="whats-new-title" tabIndex={-1}>What’s new</h2>
+        {unseenReleases.map(release => <section key={release.code}>
+          <p className="whats-new-version">Version {release.version}</p>
+          <ul>{release.features.map(([title, description]) => <li key={title}>
+            <strong>{title}</strong><span>{description}</span>
+          </li>)}</ul>
+        </section>)}
+        <button type="button" className="reminder-button" onClick={() => whatsNewDialog.current?.close()}>Got it</button>
+      </dialog>}
+      {!unseenReleases.length && updateNotice && updateInfo.available && <div className="update-notice-backdrop" role="presentation">
         <section className="update-notice" role="dialog" aria-modal="true" aria-labelledby="update-notice-title">
           <span className="update-notice-icon" aria-hidden="true">↑</span>
           <h2 id="update-notice-title">New update available</h2>

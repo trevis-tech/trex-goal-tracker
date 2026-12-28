@@ -1281,3 +1281,108 @@ button {
     gap: 7px;
   }
 }
+
+/* Keep optional controls folded away on small screens. */
+.compact-form.add-form {
+  display: grid;
+  gap: 10px;
+}
+
+.form-primary, .category-form, .chart-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.form-primary input, .category-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--app-field);
+  color: var(--app-text);
+}
+
+.form-primary button { flex: 0 0 auto; }
+.form-options, .list-filter, .completed-tasks { color: var(--app-text); }
+.form-options summary, .list-filter summary, .completed-tasks summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 0;
+}
+
+.option-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.option-fields label, .reminder-time {
+  display: grid;
+  gap: 6px;
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.compact-form .option-fields input, .compact-form .option-fields select,
+.list-filter select, .chart-heading select, .reminder-time input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-field);
+  color: var(--app-text);
+}
+
+.list-filter { margin-top: 12px; }
+.list-filter select, .reminder-time input { max-width: 240px; }
+.completed-tasks { margin-top: 18px; }
+.reminder-time { margin: 14px 0; }
+.category-settings { margin-bottom: 18px; }
+.category-form input { border: 1px solid var(--app-border); }
+.chart-heading { justify-content: space-between; margin-top: 14px; }
+.chart-heading p { color: var(--app-muted); font-size: 13px; }
+.chart-heading select { width: auto; }
+.activity-chart { display: flex; gap: 5px; align-items: end; margin-top: 10px; }
+.activity-column { flex: 1; min-width: 0; text-align: center; }
+.activity-bar-track {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  height: 90px;
+  background: var(--app-soft);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.activity-bar-track span { display: block; background: #16834a; border-radius: 5px 5px 0 0; }
+.activity-column small { color: var(--app-muted); font-size: 11px; }
+.main-content { touch-action: pan-y; }
+
+@media (max-width: 480px) {
+  .form-primary { flex-wrap: wrap; }
+  .form-primary input { flex-basis: 100%; }
+  .form-primary button { width: 100%; }
+  .activity-chart { gap: 3px; }
+}
+
+.whats-new-dialog {
+  width: min(440px, calc(100% - 28px));
+  max-height: min(85vh, 680px);
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.whats-new-dialog::backdrop { background: #030806a8; }
+.whats-new-dialog h2 { margin: 0 0 4px; }
+.whats-new-version { color: var(--app-muted); font-size: 13px; margin: 0 0 12px; }
+.whats-new-dialog ul { list-style: none; padding: 0; margin: 0 0 18px; }
+.whats-new-dialog li { display: grid; gap: 3px; padding: 9px 0; border-bottom: 1px solid var(--app-border); }
+.whats-new-dialog li span { color: var(--app-muted); font-size: 13px; line-height: 1.4; }
+.whats-new-dialog > button { width: 100%; }
